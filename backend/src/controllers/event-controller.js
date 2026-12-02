@@ -2,14 +2,25 @@ import mongoose from "mongoose";
 import { Event } from "../models/event-model.js";
 import { todayStart } from "../utils/date.js";
 
-const KORUNAN_ALANLAR = ["_id", "createdAt", "updatedAt", "__v"];
+const KORUNAN_ALANLAR = ["_id", "createdAt", "updatedAt", "__v", "owner"];
 
 function notFound(res) {
   return res.status(404).json({ error: { message: "Event not found" } });
 }
 
+function forbidden(res) {
+  return res
+    .status(403)
+    .json({ error: { message: "You are not the owner of this event" } });
+}
+
 function isBadData(err) {
   return err.name === "ValidationError" || err.name === "CastError";
+}
+
+// ObjectId ile metni aynı türe çevirip karşılaştır
+function isOwner(event, userId) {
+  return event.owner.toString() === String(userId);
 }
 
 // GET /events (?search= ve ?category= isteğe bağlı)
@@ -19,7 +30,6 @@ export async function getEvents(req, res, next) {
     const filter = {};
     if (category) filter.category = category;
     if (search) {
-      // ( * ? gibi işaretler aramayı bozmasın
       const guvenli = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       filter.title = { $regex: guvenli, $options: "i" };
     }
@@ -30,7 +40,7 @@ export async function getEvents(req, res, next) {
   }
 }
 
-// GET /events/upcoming: bugün ve sonrası, en yakın önce
+// GET /events/upcoming
 export async function getUpcomingEvents(req, res, next) {
   try {
     const list = await Event.find({ date: { $gte: todayStart() } }).sort({
@@ -55,10 +65,11 @@ export async function getEventById(req, res, next) {
   }
 }
 
-// POST /events
+// POST /events: owner token'dan gelir
 export async function createEvent(req, res, next) {
   try {
-    const event = await Event.create(req.body ?? {});
+    // önce body, sonra owner: body'deki sahte owner'ın üstüne yazılır
+    const event = await Event.create({ ...(req.body ?? {}), owner: req.user.id });
     res.status(201).json(event);
   } catch (err) {
     if (isBadData(err)) {
@@ -68,7 +79,7 @@ export async function createEvent(req, res, next) {
   }
 }
 
-// PATCH /events/:id: sadece gönderilen alanlar değişir
+// PATCH /events/:id: önce bul, sahibi mi bak, sonra değiştir
 export async function updateEvent(req, res, next) {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
@@ -87,11 +98,12 @@ export async function updateEvent(req, res, next) {
         .json({ error: { message: `${korunan.join(", ")} cannot be changed` } });
     }
 
-    const event = await Event.findByIdAndUpdate(req.params.id, body, {
-      returnDocument: "after", // güncellenmiş kaydı döndür
-      runValidators: true, // schema kuralları burada da çalışsın
-    });
+    const event = await Event.findById(req.params.id);
     if (!event) return notFound(res);
+    if (!isOwner(event, req.user.id)) return forbidden(res);
+
+    event.set(body);
+    await event.save(); // schema kuralları burada çalışır
     res.json(event);
   } catch (err) {
     if (isBadData(err)) {
@@ -101,12 +113,16 @@ export async function updateEvent(req, res, next) {
   }
 }
 
-// DELETE /events/:id: silindi → 204, gövde yok
+// DELETE /events/:id: önce bul, sahibi mi bak, sonra sil
 export async function deleteEvent(req, res, next) {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
-    const event = await Event.findByIdAndDelete(req.params.id);
-    if (!event) return notFound(res); // ikinci silme de buraya düşer
+
+    const event = await Event.findById(req.params.id);
+    if (!event) return notFound(res);
+    if (!isOwner(event, req.user.id)) return forbidden(res);
+
+    await event.deleteOne();
     res.status(204).end();
   } catch (err) {
     next(err);
