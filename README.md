@@ -65,6 +65,16 @@ Uygulama gerçek adreslere kavuştu: `frontend/` klasöründe. 10 route, EventsC
 
 Canlı adres: https://ibrahimerenyayla-frontend2.vercel.app
 
+## Sprint 7: Express ve REST API
+
+İlk backend: `backend/` klasöründe. Etkinlikler bellekteki bir dizide tutuluyordu.
+
+- `src/app.js` ve `src/server.js`: Express uygulaması, `cors` ve `express.json`
+- `GET /health`: sunucu ayakta mı, öğrenci numarası
+- `GET /events` (`?category=`), `GET /events/:id`, `POST /events`
+- Hatalar tek biçimde: `{ "error": { "message": "…" } }`, eşleşmeyen adres 404
+- `requests/kampus-api.json`: Postman koleksiyonu
+
 ## Sprint 8: MongoDB ve Mongoose
 
 Etkinlikler artık bellekteki dizide değil, MongoDB'de duruyor: `backend/` klasöründe. Adresler Sprint 7 ile aynı.
@@ -74,3 +84,24 @@ Etkinlikler artık bellekteki dizide değil, MongoDB'de duruyor: `backend/` klas
 - `src/data/seed-events.js` + `src/seed.js`: `npm run seed` ile 6 etkinlik; her çalıştırmada yine 6
 - `src/controllers/event-controller.js`: `find`, `findById`, `create`; geçersiz id 404, eksik veri 400
 - Bağlantı adresi sadece `backend/.env` içinde; örnek için `backend/.env.example`
+
+## Sprint 9: Tam CRUD ve sorgular
+
+Güncelleme, silme, arama ve yaklaşan etkinlikler: `backend/` klasöründe.
+
+- `PATCH /events/:id`: sadece gönderilen alanlar değişir, 200; boş body ve korunan alanlar 400
+- `DELETE /events/:id`: 204, gövde yok
+- `GET /events?search=&category=`: başlıkta arama (`$regex`), kategori filtresi
+- `GET /events/upcoming`: bugün ve sonrası, en yakın önce (`$gte`)
+- `src/utils/date.js`: tarih API'de `GG-AA-YYYY`, veritabanında gerçek `Date`
+- `requests/run-results.json`: ders test koleksiyonu, 18 istek, 45 test, 0 hata
+
+## Sprint 10: Kayıt, giriş ve JWT
+
+Kullanıcılar ve yetki: `backend/` klasöründe. Okuma serbest, yazma token ister, değiştirme yalnızca sahibine açık.
+
+- `POST /auth/register` (201, aynı e-posta 409), `POST /auth/login` (`{ token, user }`), `GET /auth/me`
+- `src/models/user-model.js`: parola bcryptjs ile hash; `passwordHash` hiçbir yanıtta yok
+- `src/middleware/auth.js`: `Authorization: Bearer <token>` doğrulanır (`jwt.verify`), aksi 401
+- Etkinlikte `owner`: token'dan gelir; başkasının etkinliği 403
+- `JWT_SECRET` ve `JWT_EXPIRES_IN` sadece `.env` içinde
