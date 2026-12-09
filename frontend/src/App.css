@@ -367,3 +367,23 @@ nav a[aria-current="page"] {
     font-weight: 700;
   }
 }
+/* Sprint 11: menüdeki kullanıcı adı ve Çıkış düğmesi */
+nav .kullanici {
+  color: white;
+  font-weight: 600;
+}
+
+nav .cikis {
+  background: transparent;
+  color: white;
+  border: 1px solid white;
+  border-radius: var(--kose);
+  padding: 0.25rem 0.75rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+nav .cikis:hover {
+  background: white;
+  color: #a3321f;
+}
