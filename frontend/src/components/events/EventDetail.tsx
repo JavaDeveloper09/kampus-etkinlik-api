@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import type { CampusEvent } from "../../types/campus-event";
-import { formatDate } from "../../utils/format-date";
+import { formatDate, toInputDate } from "../../utils/format-date";
 
 interface EventDetailProps {
   event: CampusEvent;
@@ -9,18 +9,11 @@ interface EventDetailProps {
 function EventDetail({ event }: EventDetailProps) {
   return (
     <article className="detay">
-      {event.image && (
-        <figure>
-          <img src={event.image} alt={`${event.title} etkinlik afişi`} />
-          <figcaption>Şekil 1: {event.title} afişi</figcaption>
-        </figure>
-      )}
-
       <div className="detay-bilgi">
         <dl className="kunye">
           <dt>Tarih</dt>
           <dd>
-            <time dateTime={`${event.date}T${event.time}`}>
+            <time dateTime={`${toInputDate(event.date)}T${event.time}`}>
               {formatDate(event.date)}, {event.time}
             </time>
           </dd>
@@ -35,7 +28,7 @@ function EventDetail({ event }: EventDetailProps) {
         <p>{event.description}</p>
 
         <p>
-          <Link to={`/admin/${event.id}/edit`}>Bu etkinliği güncelle</Link> ·{" "}
+          <Link to={`/admin/${event._id}/edit`}>Bu etkinliği güncelle</Link> ·{" "}
           <Link to="/events">← Listeye dön</Link>
         </p>
       </div>
