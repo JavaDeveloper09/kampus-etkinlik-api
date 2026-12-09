@@ -22,6 +22,11 @@ type ApiErrorBody = {
   error?: { message?: string };
 };
 
+// Hatanın HTTP durum kodu (yanıt yoksa undefined)
+export function getStatus(error: unknown): number | undefined {
+  return axios.isAxiosError(error) ? error.response?.status : undefined;
+}
+
 // Yakalanan hatayı kullanıcıya gösterilecek tek cümleye çevirir
 export function getErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {

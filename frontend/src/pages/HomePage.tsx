@@ -1,13 +1,41 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { useEvents } from "../context/EventsContext";
+import type { CampusEvent } from "../types/campus-event";
+import { getUpcomingEvents } from "../api/event-service";
+import { getErrorMessage } from "../api/client";
 import EventList from "../components/events/EventList";
+import ErrorMessage from "../components/common/ErrorMessage";
 
 function HomePage() {
-  const { events } = useEvents();
+  const [events, setEvents] = useState<CampusEvent[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const upcoming = [...events]
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(0, 2);
+  useEffect(() => {
+    let active = true; // sayfadan çıkılırsa geç gelen yanıtı yok say
+
+    async function load() {
+      try {
+        const list = await getUpcomingEvents();
+        if (active) setEvents(list);
+      } catch (err) {
+        if (active) setError(getErrorMessage(err));
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    load();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function renderUpcoming() {
+    if (loading) return <p>Yükleniyor…</p>;
+    if (error) return <ErrorMessage message={error} />;
+    return <EventList events={events} emptyText="Yaklaşan etkinlik yok." />;
+  }
 
   return (
     <>
@@ -21,7 +49,7 @@ function HomePage() {
 
       <section>
         <h2>Yaklaşan Etkinlikler</h2>
-        <EventList events={upcoming} />
+        {renderUpcoming()}
         <p>
           <Link to="/events">Tüm etkinlikleri gör →</Link>
         </p>
