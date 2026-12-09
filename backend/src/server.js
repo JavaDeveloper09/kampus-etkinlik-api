@@ -9,6 +9,12 @@ if (!process.env.JWT_SECRET) {
   process.exit(1);
 }
 
+// Tanımsız kalırsa cors paketi herkese izin verir; buna izin vermiyoruz
+if (!process.env.CORS_ORIGIN) {
+  console.error("CORS_ORIGIN tanımlı değil (.env dosyasına ekleyin)");
+  process.exit(1);
+}
+
 try {
   await connectDatabase();
   app.listen(PORT, () => {
