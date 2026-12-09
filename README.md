@@ -1,7 +1,9 @@
 # Kampüs Etkinlik
 
-- `frontend/`: React + Vite arayüzü
+- `frontend/`: React + Vite arayüzü (kurulum ve route listesi için `frontend/README.md`)
 - `backend/`: Express REST API (çalıştırma ve REST sözleşmesi için `backend/README.md`)
+
+Sprint 11'den beri ikisi birlikte çalışır: önce backend (`npm run dev`, port 3000), sonra frontend (`npm run dev`, port 5173). Her iki klasörde de `.env.example` dosyası `.env` olarak kopyalanıp doldurulur.
 
 ## Sprint 1: HTML
 
@@ -105,3 +107,17 @@ Kullanıcılar ve yetki: `backend/` klasöründe. Okuma serbest, yazma token ist
 - `src/middleware/auth.js`: `Authorization: Bearer <token>` doğrulanır (`jwt.verify`), aksi 401
 - Etkinlikte `owner`: token'dan gelir; başkasının etkinliği 403
 - `JWT_SECRET` ve `JWT_EXPIRES_IN` sadece `.env` içinde
+
+## Sprint 11: Frontend ile backend'i bağlama
+
+Sahte veri kaldırıldı; arayüz kendi API'mizle konuşuyor: `frontend/` ve `backend/` klasörlerinde.
+
+- `frontend/src/api/client.ts`: tek ortak Axios istemcisi; adres `VITE_API_BASE_URL`'den, token interceptor ile `Authorization: Bearer` başlığına
+- `frontend/src/api/event-service.ts`, `auth-service.ts`: bütün istekler buradan; `fetch` yok
+- Liste, detay ve yaklaşanlar API'den; arama ve kategori `/events?search=&category=` parametresi olarak gider
+- Her sayfada "Yükleniyor…", "Henüz etkinlik yok.", hata mesajı (`role="alert"`) ve "bulunamadı" durumları
+- `AuthContext`: kayıt, giriş, çıkış; token `localStorage`'da, açılışta `GET /auth/me` ile oturum geri yüklenir
+- `ProtectedRoute`: yönetim, ekleme ve düzenleme giriş ister; Düzenle ve Sil yalnızca etkinliğin sahibine görünür
+- Ekleme ve düzenlemede önce API, sonra state; düğme kilidi ile çift gönderim yok
+- `backend/src/app.js`: CORS yalnızca `CORS_ORIGIN` adresine izin verir
+- `src/data/` silindi

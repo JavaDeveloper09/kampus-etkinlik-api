@@ -1,6 +1,6 @@
 # Kampüs Etkinlik API
 
-Express ile yazılmış REST API. Veriler MongoDB'de tutulur (Mongoose ile). Sprint 10 ile kullanıcı kaydı, giriş ve JWT: etkinlikleri herkes okuyabilir, ama yalnızca giriş yapmış kullanıcı oluşturabilir ve yalnızca sahibi değiştirip silebilir.
+Express ile yazılmış REST API. Veriler MongoDB'de tutulur (Mongoose ile). Sprint 10 ile kullanıcı kaydı, giriş ve JWT: etkinlikleri herkes okuyabilir, ama yalnızca giriş yapmış kullanıcı oluşturabilir ve yalnızca sahibi değiştirip silebilir. Sprint 11 ile React arayüzü (`frontend/`) bu API'ye bağlandı; CORS yalnızca o arayüzün adresine izin verir.
 
 ## Çalıştırma
 
@@ -8,9 +8,11 @@ Express ile yazılmış REST API. Veriler MongoDB'de tutulur (Mongoose ile). Spr
     npm run seed     # 1 seed kullanıcısı ve 6 örnek etkinlik (2'si geçmiş tarihli)
     npm run dev      # sadece src/ klasörünü izler
 
-Sunucu `http://localhost:3000` adresinde açılır. `JWT_SECRET` tanımlı değilse ya da MongoDB'ye bağlanamazsa sunucu açılmaz.
+Sunucu `http://localhost:3000` adresinde açılır. `JWT_SECRET` ya da `CORS_ORIGIN` tanımlı değilse veya MongoDB'ye bağlanamazsa sunucu açılmaz.
 
 `npm run seed` önce `events` ve `users` collection'larını boşaltır, sonra bir seed kullanıcısı (parolası rastgele, veritabanında hash olarak) ve onun sahibi olduğu 6 etkinlik ekler.
+
+Arayüzü denemek için backend açıkken ikinci bir terminalde `frontend/` klasöründe `npm run dev` çalıştırın (`frontend/README.md`).
 
 ## Ortam değişkenleri
 
@@ -22,10 +24,15 @@ Sunucu `http://localhost:3000` adresinde açılır. `JWT_SECRET` tanımlı deği
 | MONGODB_URI | MongoDB bağlantı adresi (sonu `/kampus`) | mongodb://127.0.0.1:27017/kampus |
 | JWT_SECRET | Token'ları imzalayan gizli anahtar (uzun, rastgele) | — |
 | JWT_EXPIRES_IN | Token'ın geçerlilik süresi | 1h |
+| CORS_ORIGIN | İzin verilen frontend adresi (sonunda `/` yok) | http://localhost:5173 |
 
 Rastgele bir secret üretmek için:
 
     node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+
+## CORS
+
+Tarayıcı, bir sitenin başka bir adresteki API'ye istek atmasını varsayılan olarak engeller. `src/app.js` içinde `cors({ origin: process.env.CORS_ORIGIN })` ile yalnızca `.env`'deki frontend adresine izin verilir; yanıtta `Access-Control-Allow-Origin: http://localhost:5173` başlığı döner. Başka bir siteden gelen istek tarayıcıda "blocked by CORS policy" hatasıyla engellenir. Adres harfi harfine eşleşmelidir: `localhost` ile `127.0.0.1` farklı origin sayılır. Postman tarayıcı olmadığı için CORS'a takılmaz.
 
 ## REST sözleşmesi
 
@@ -64,8 +71,8 @@ Bütün hatalar aynı biçimde döner:
 
 | Dosya | Görevi |
 |---|---|
-| `src/server.js` | `.env` okur, `JWT_SECRET` yoksa durur, veritabanına bağlanır, sonra sunucuyu açar |
-| `src/app.js` | Express uygulaması, `/health`, `/auth`, `/events`, 404 ve hata middleware'i |
+| `src/server.js` | `.env` okur, `JWT_SECRET` ya da `CORS_ORIGIN` yoksa durur, veritabanına bağlanır, sonra sunucuyu açar |
+| `src/app.js` | Express uygulaması, CORS (`CORS_ORIGIN`), `/health`, `/auth`, `/events`, 404 ve hata middleware'i |
 | `src/config/database.js` | `MONGODB_URI` ile bağlantı |
 | `src/middleware/auth.js` | `requireAuth`: Bearer token'ı doğrular, `req.user.id` yazar |
 | `src/models/user-model.js` | User: name, email (unique, lowercase, trim), passwordHash |
